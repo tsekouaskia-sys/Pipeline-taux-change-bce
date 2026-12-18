@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: fct_taux_change_journalier
+    description: Taux quotidien par devise avec la variation en % par rapport à la veille de cotation.
+    data_tests:
+      - unicite_combinee:
+          arguments:
+            colonnes: [devise, date_taux]
+    columns:
+      - name: variation_jour_pct
+        description: Vide pour le premier jour de chaque devise (pas de veille).
+
+  - name: agg_taux_change_mensuel
+    description: Indicateurs mensuels par devise, à brancher sur Power BI.
+    data_tests:
+      - unicite_combinee:
+          arguments:
+            colonnes: [devise, mois]
+    columns:
+      - name: nb_jours_cotes
+        data_tests: [strictement_positif]
+      - name: taux_moyen
+        data_tests: [not_null, strictement_positif]

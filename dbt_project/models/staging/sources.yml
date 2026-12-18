@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Données brutes chargées par le script Python d'ingestion.
+    schema: raw
+    tables:
+      - name: taux_change
+        description: Taux de référence quotidiens de la BCE (1 EUR = x devise).
+        loaded_at_field: ingere_le
+        freshness:
+          warn_after: {count: 4, period: day}
+          error_after: {count: 10, period: day}
+        columns:
+          - name: devise
+            data_tests: [not_null]
+          - name: date_taux
+            data_tests: [not_null]
+      - name: rejets_ingestion
+        description: Lignes écartées par les contrôles qualité, avec le motif du rejet.
+      - name: journal_executions
+        description: Une ligne par exécution du pipeline (statut, volumes, message d'erreur).

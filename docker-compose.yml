@@ -1,0 +1,40 @@
+# Lance tout le pipeline : docker compose up --build
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-data}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-data}
+      POSTGRES_DB: ${POSTGRES_DB:-finance}
+    ports:
+      - "5432:5432"            # pour se connecter depuis Power BI, DBeaver ou pgAdmin
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-data} -d ${POSTGRES_DB:-finance}"]
+      interval: 5s
+      retries: 10
+
+  ingestion:                   # 1. Extract + contrôles qualité + Load (Python)
+    build: ./ingestion
+    environment: &connexion
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-data}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-data}
+      POSTGRES_DB: ${POSTGRES_DB:-finance}
+      DEVISES: ${DEVISES:-USD,GBP,CHF,JPY,CNY}
+      DATE_DEBUT: ${DATE_DEBUT:-2024-01-01}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  dbt:                         # 2. Transform + tests qualité (dbt)
+    build: ./dbt_project
+    environment: *connexion
+    depends_on:
+      ingestion:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

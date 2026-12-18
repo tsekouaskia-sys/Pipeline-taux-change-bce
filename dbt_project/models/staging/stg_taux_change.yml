@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: stg_taux_change
+    description: Taux de change nettoyés et typés.
+    data_tests:
+      - unicite_combinee:
+          arguments:
+            colonnes: [devise, date_taux]
+    columns:
+      - name: devise
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [USD, GBP, CHF, JPY, CNY]
+      - name: date_taux
+        data_tests: [not_null]
+      - name: taux_eur_vers_devise
+        data_tests: [not_null, strictement_positif]
+      - name: taux_devise_vers_eur
+        data_tests: [strictement_positif]

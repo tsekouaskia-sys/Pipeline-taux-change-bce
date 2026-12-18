@@ -1,0 +1,38 @@
+# Intégration continue : à chaque push, GitHub lance les tests Python puis le pipeline dbt
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: data
+          POSTGRES_PASSWORD: data
+          POSTGRES_DB: finance
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U data" --health-interval 5s --health-retries 10
+    env:
+      POSTGRES_HOST: localhost
+      DEVISES: USD,GBP,CHF
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt_project
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Installer les dépendances
+        run: pip install -r ingestion/requirements.txt dbt-core==1.12.8 dbt-postgres==1.11.0
+      - name: Tests unitaires Python
+        working-directory: ingestion
+        run: python -m pytest -v
+      - name: Ingestion du fichier d'exemple
+        working-directory: ingestion
+        run: python -m src.ingest --fichier tests/data/exemple_bce.csv
+      - name: dbt build (modèles + tests qualité)
+        working-directory: dbt_project
+        run: dbt build
